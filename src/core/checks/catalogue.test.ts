@@ -24,6 +24,7 @@ const project = withFiles({
   'LICENSE-MIT': 'Licence',
   'CONTRIBUTING.md': 'Follow the contribution guide. '.repeat(10),
   'CODE_OF_CONDUCT.md': 'Please be respectful and report problems privately.',
+  'SUPPORT.md': 'Ask questions in GitHub Discussions.',
   '.github/ISSUE_TEMPLATE/report.yml': 'name: Report a problem',
   'docs/PULL_REQUEST_TEMPLATE/change.md': 'Explain and verify the change.',
   'SECURITY.md': 'Report vulnerabilities to the maintainer privately.',
@@ -53,11 +54,11 @@ function expectStatus(snapshot: RepoSnapshot, id: string, status: CheckStatus) {
   return result
 }
 
-test('all 23 rules pass when their evidence is present', () => {
-  assert.equal(new Set(checks.map(({ id }) => id)).size, 23)
+test('all 24 rules pass when their evidence is present', () => {
+  assert.equal(new Set(checks.map(({ id }) => id)).size, 24)
   assert.equal(
     checks.reduce((total, check) => total + impactWeight[check.impact], 0),
-    52,
+    53,
   )
   for (const check of checks) expectStatus(healthy, check.id, 'pass')
 })
@@ -70,6 +71,7 @@ test('missing practices have predictable outcomes; inapplicable checks do not fa
     ['docs.license-file', 'fail'],
     ['contrib.contributing', 'fail'],
     ['contrib.code-of-conduct', 'fail'],
+    ['contrib.support', 'fail'],
     ['contrib.issue-templates', 'fail'],
     ['contrib.pr-template', 'fail'],
     ['contrib.good-first-issues', 'warn'],
