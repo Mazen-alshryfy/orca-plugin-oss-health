@@ -1,5 +1,6 @@
 import { type FileQuery, findFiles, readContent } from '../files.ts'
 import type { CheckContext, CheckOutcome, FileEvidence, OutcomeStatus } from '../types.ts'
+import { stripCode } from './markdown.ts'
 
 export function outcome(
   status: OutcomeStatus,
@@ -117,7 +118,7 @@ export function communityFile(
   const text = readContent(ctx, file)
   if (text === null) return outcome('pass', `${label} found; content not checked.`, files)
   const withoutComments = text.replace(/<!--[\s\S]*?-->/g, '')
-  if (placeholders.test(text) || !withoutComments.replace(/^\s{0,3}#{1,6}\s.*$/gm, '').trim()) {
+  if (placeholders.test(stripCode(text)) || !withoutComments.replace(/^\s{0,3}#{1,6}\s.*$/gm, '').trim()) {
     return outcome('warn', `${label} is empty or still contains template placeholders.`, files)
   }
   if (text.trim().length < minLength)

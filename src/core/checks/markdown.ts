@@ -28,3 +28,25 @@ export function inspectMarkdown(markdown: string, target: RegExp): { matches: bo
   }
   return { matches, codeBlock }
 }
+
+export function stripCode(markdown: string): string {
+  let fence: string | undefined
+  const lines: string[] = []
+  for (const line of markdown.split(/\r?\n/)) {
+    const marker = fenceLine.exec(line)
+    const run = marker?.[1]
+    const tail = marker?.[2] ?? ''
+    if (run) {
+      if (fence) {
+        if (run[0] === fence[0] && run.length >= fence.length && !tail.trim()) fence = undefined
+      } else if (!(run[0] === '`' && tail.includes('`'))) {
+        fence = run
+      }
+      if (!fence && !run) lines.push(line)
+      continue
+    }
+    if (fence) continue
+    lines.push(line.replace(/(`+)(?:(?!\1).)*?\1/g, ''))
+  }
+  return lines.join('\n')
+}

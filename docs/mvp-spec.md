@@ -261,7 +261,7 @@ the last commit.
 
 **Constants** (part of each check and of `rulesetVersion`):
 
-- **Placeholder patterns:**
+- **Placeholder patterns** (matched outside fenced code blocks and inline code):
   - `[INSERT ` (case-insensitive);
   - `{{` … `}}`;
   - `<your` / `<project` (case-insensitive);
