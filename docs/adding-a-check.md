@@ -72,6 +72,13 @@ Rules:
 - **Contents are a bonus.** `readContent` returns null for inherited and repository-tree files, and for a file
   that couldn't be read: decide on existence and say "content not checked". Only checks 2 and 3 can't decide
   without the text; they use `requireContent`, which makes them `not_verified` instead.
+- **Repository text is untrusted, so scan it in linear time.** A crafted file must not stall the worker.
+  Prefer index scans or the shared helpers (`inspectMarkdown`, `codeRanges`, `isTemplate`). A regular
+  expression must not let two quantifiers match the same text, and must not let one cross a line end the
+  pattern is retried at: `\s` crosses lines under the `m` flag, and `.` and `$` fail on a lone `\r` that a
+  line split kept. Test it with `linearTimeProblem` from `src/core/fixtures.ts`: the best of at least three
+  runs on 256 KiB of hostile input must take under 100 ms and no more than 3 times as long as eight runs on
+  32 KiB.
 - **Use `ctx.now` for dates**, never `Date.now()`.
 - **`impact` sets the weight** (critical 5, high 3, medium 2, low 1). Use `critical` only for checks whose
   failure means the project isn't usable as open source.
@@ -130,14 +137,14 @@ test('is not verified when the owner defaults could not be read', () => {
 ## 4. Integrate and calibrate it
 
 - Update the healthy snapshot in [`catalogue.test.ts`](../src/core/checks/catalogue.test.ts) with
-  evidence that makes the new check pass. Update the expected check count (currently 23) and total
-  weight (currently 52), and cover absent, unavailable and inapplicable evidence as appropriate.
+  evidence that makes the new check pass. Update the expected check count (currently 25) and total
+  weight (currently 54), and cover absent, unavailable and inapplicable evidence as appropriate.
 - Review the recorded public audits in [`public-audits.json`](../src/core/__fixtures__/public-audits.json).
   If the rule needs a new fact, update the relevant fixtures with representative evidence rather than
   treating missing evidence as failure. Run [`calibration.test.ts`](../src/core/calibration.test.ts) to
   check that reference projects still clear 85 and the README-and-licence starter stays below 40.
   Fix unintended scoring changes rather than relaxing these guarantees to make the new check pass.
-- Update the [check catalogue](mvp-spec.md#4-check-catalogue-23-scored-checks), including the new rule's
+- Update the [check catalogue](mvp-spec.md#4-check-catalogue-25-scored-checks), including the new rule's
   evidence and outcomes, and update the count and weight totals in the specification and the count in
   the [README](../README.md).
 - Run the new check on this repository: the project adopts every check it ships. If this repository
