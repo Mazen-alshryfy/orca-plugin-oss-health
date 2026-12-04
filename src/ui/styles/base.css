@@ -857,6 +857,47 @@ textarea {
 .checkbox-line input {
   accent-color: var(--accent);
 }
+.handoff-group {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+  font-size: 12px;
+}
+.handoff-group legend {
+  padding: 0;
+  margin-bottom: 4px;
+  color: var(--secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
+.handoff-fixes {
+  display: block;
+  max-height: 140px;
+  overflow-y: auto;
+  padding: 2px 8px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--canvas);
+}
+.handoff-fixes .checkbox-line {
+  align-items: start;
+  padding-block: 4px;
+  line-height: 1.4;
+}
+.handoff-fixes .checkbox-line input {
+  flex: none;
+  margin: 2px 0 0;
+}
+.handoff-group .segments {
+  justify-self: start;
+  flex-wrap: wrap;
+}
+.handoff-group .segments button {
+  white-space: nowrap;
+}
 .preview-meta {
   display: flex;
   flex-wrap: wrap;
@@ -885,12 +926,21 @@ textarea.prompt {
   font-size: 12px;
   overflow-wrap: anywhere;
 }
-.toast {
+.toasts {
   position: fixed;
   inset: auto 12px 12px;
-  margin-inline: auto;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
   width: fit-content;
-  max-width: calc(100% - 24px);
+  max-width: 100%;
+  overflow-wrap: anywhere;
   border: 1px solid var(--edge);
   border-radius: 10px;
   background: var(--surface);
