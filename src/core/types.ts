@@ -124,8 +124,8 @@ export interface Worktree {
   listing: FileListing
   /**
    * UTF-8 contents of the README, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, SUPPORT, CHANGELOG and
-   * FUNDING.yml (or `.yaml`) files found in the listing, and the root `package.json`, keyed by path, each
-   * capped at 256 KiB. A file that could not be read is missing here.
+   * FUNDING.yml (or `.yaml`) files found in the listing, and the root `package.json` and `CITATION.cff`,
+   * keyed by path, each capped at 256 KiB. A file that could not be read is missing here.
    */
   contents: Record<string, string>
 }

@@ -16,7 +16,7 @@ as a different repository, which asks every user to approve the plugin again. **
 
 The MVP is one panel that, for the repository in the focused Orca workspace:
 
-1. Runs 24 deterministic checks (section 4) over local files and a handful of public GitHub API requests.
+1. Runs 25 deterministic checks (section 4) over local files and a handful of public GitHub API requests.
 2. Shows a transparent score with coverage, a level, a per-category breakdown and the result of every check.
 3. Lists prioritised recommendations, with quick wins marked.
 4. Lets the user exclude a check, with a reason, for one repository (section 5).
@@ -132,7 +132,7 @@ could not be collected (`unauthenticated`, `forbidden`, `not_found`, `rate_limit
 
 - an unavailable fact makes the check `not_verified`;
 - `not_github` makes it `not_applicable` instead, except where a check uses a GitHub fact only for its
-  applicability or as an alternative source (checks 7 and 23). Off GitHub, such a check ignores that fact
+  applicability or as an alternative source (checks 7 and 24). Off GitHub, such a check ignores that fact
   (`ctx.optional`) and evaluates on its local evidence.
 
 ### File evidence
@@ -161,15 +161,16 @@ inherited. README and LICENSE never are. The matcher searches every alternative 
 before trying inheritable alternatives in the owner defaults. Community stems are case-insensitive, accept
 any extension and treat `-` and `_` alike; their location order is `.github/`, root, then `docs/`. Other
 names use exact or `*` matches. If nothing matches and a needed listing is incomplete or unavailable, the
-check is `not_verified`. Off GitHub there are no owner defaults: checks 5, 6, 7, 8, 11 and 16 use local
+check is `not_verified`. Off GitHub there are no owner defaults: checks 5, 6, 7, 8, 11 and 17 use local
 files alone.
 
 The community profile endpoint is not used at runtime. It returns `null` for YAML issue forms and 404 for
 forks, and has no SECURITY field. It is a test oracle for the matcher only.
 
 **File contents** are read only from a local worktree: README, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY,
-SUPPORT, CHANGELOG, FUNDING.yml (or `.yaml`) and the root `package.json`, at most 256 KiB each. Inherited
-files and repository-tree files have no contents. Section 4 says what each check does without them.
+SUPPORT, CHANGELOG, FUNDING.yml (or `.yaml`), the root `package.json` and the root `CITATION.cff`, at most
+256 KiB each. Inherited files and repository-tree files have no contents. Section 4 says what each check
+does without them.
 
 ### GitHub requests
 
@@ -218,7 +219,7 @@ its plan of 12. A 403 from any of them is unavailable too ([architecture](archit
 - A successful 304 refreshes the fact's timestamp. Offline or budget fallback keeps the stored timestamp.
 - There are no automatic retries and no background audits: the worker audits only while the panel is open.
 
-## 4. Check catalogue (24 scored checks)
+## 4. Check catalogue (25 scored checks)
 
 Each check is one file in `src/core/checks/`. It declares its metadata and exports a pure, synchronous
 `evaluate` over the snapshot, with no I/O. Check ids are a stable public contract: never renamed or reused.
@@ -249,23 +250,24 @@ The **Result** column is the only source of each check's outcomes.
 | 13 | `discover.topics` | Discoverability | medium (2) | low | setting | `topics` | pass at 3 or more / warn at 1–2 / fail at 0 |
 | 14 | `discover.homepage` | Discoverability | low (1) | low | setting | `homepage` | pass / warn |
 | 15 | `discover.license-detected` | Discoverability | low (1) | low | manual | `license.spdx_id` set and not `NOASSERTION` | pass / warn; N/A when no licence file exists (same matcher as 4). The warn text says GitHub detects the licence once a standard licence text reaches the default branch |
-| 16 | `security.policy` | Security and maintenance | high (3) | low | file | SECURITY (inheritable) | pass / fail; warn when readable and containing a placeholder |
-| 17 | `security.private-reporting` | Security and maintenance | medium (2) | low | setting | private vulnerability reporting `enabled` | pass / fail; N/A while private |
-| 18 | `security.dependency-updates` | Security and maintenance | medium (2) | low | file | `.github/dependabot.{yml,yaml}` or a Renovate config (`renovate.json`, `renovate.json5`, `.renovaterc`, `.renovaterc.json`, also under `.github/`) | pass / fail; N/A when there is no dependency manifest and no workflow |
-| 19 | `security.ci` | Security and maintenance | high (3) | medium | file | `.github/workflows/*.{yml,yaml}`, `.circleci/config.yml`, `.gitlab-ci.yml`, `azure-pipelines.yml`, `Jenkinsfile` | pass / fail |
-| 20 | `security.default-branch-protected` | Security and maintenance | high (3) | low | setting | default branch `protected` (classic protection or rulesets) | pass / fail; N/A while private |
-| 21 | `maintenance.recent-commit` | Security and maintenance | low (1) | high | manual | last commit date on the default branch | pass within 6 months / warn within 12 / fail beyond; N/A when archived |
-| 22 | `release.published` | Release management | medium (2) | medium | manual | latest release | pass / fail; N/A unless a publishable package manifest exists or a release exists |
-| 23 | `release.changelog` | Release management | medium (2) | low | file | `CHANGELOG*`, `HISTORY*`, `RELEASES*`, `NEWS*` in a community location, or a non-empty body on the latest release | pass / fail; same applicability as 22 |
-| 24 | `release.recency` | Release management | low (1) | medium | manual | latest release date compared with the last default-branch commit | pass / warn when over 12 months old and the default branch has moved since; N/A with no release |
+| 16 | `discover.citation` | Discoverability | low (1) | low | file | A root citation file: `CITATION`, `CITATION.cff`, `CITATION.bib`, `CITATION.md`, `CITATION.txt` or `CITATION.rst`, in any case (never inherited); otherwise the README text, for the citation signals below | pass when `CITATION.cff` exists (exact name) / warn when it is readable and empty or containing a placeholder, with YAML comment lines (`#`) ignored first so a BibTeX entry quoted in comments is not a placeholder, when only another root citation file exists (GitHub reads only `CITATION.cff`), or when the README has a citation signal; N/A when there is no README, it has no citation signal, or its content was not checked ("README content not checked") |
+| 17 | `security.policy` | Security and maintenance | high (3) | low | file | SECURITY (inheritable) | pass / fail; warn when readable and containing a placeholder |
+| 18 | `security.private-reporting` | Security and maintenance | medium (2) | low | setting | private vulnerability reporting `enabled` | pass / fail; N/A while private |
+| 19 | `security.dependency-updates` | Security and maintenance | medium (2) | low | file | `.github/dependabot.{yml,yaml}` or a Renovate config (`renovate.json`, `renovate.json5`, `.renovaterc`, `.renovaterc.json`, also under `.github/`) | pass / fail; N/A when there is no dependency manifest and no workflow |
+| 20 | `security.ci` | Security and maintenance | high (3) | medium | file | `.github/workflows/*.{yml,yaml}`, `.circleci/config.yml`, `.gitlab-ci.yml`, `azure-pipelines.yml`, `Jenkinsfile` | pass / fail |
+| 21 | `security.default-branch-protected` | Security and maintenance | high (3) | low | setting | default branch `protected` (classic protection or rulesets) | pass / fail; N/A while private |
+| 22 | `maintenance.recent-commit` | Security and maintenance | low (1) | high | manual | last commit date on the default branch | pass within 6 months / warn within 12 / fail beyond; N/A when archived |
+| 23 | `release.published` | Release management | medium (2) | medium | manual | latest release | pass / fail; N/A unless a publishable package manifest exists or a release exists |
+| 24 | `release.changelog` | Release management | medium (2) | low | file | `CHANGELOG*`, `HISTORY*`, `RELEASES*`, `NEWS*` in a community location, or a non-empty body on the latest release | pass / fail; same applicability as 23 |
+| 25 | `release.recency` | Release management | low (1) | medium | manual | latest release date compared with the last default-branch commit | pass / warn when over 12 months old and the default branch has moved since; N/A with no release |
 
-The calibrated weights total 53:
+The calibrated weights total 54:
 
 | Category | Weight |
 | --- | --- |
 | Documentation | 14 |
 | Contributor experience | 13 |
-| Discoverability | 7 |
+| Discoverability | 8 |
 | Security and maintenance | 14 |
 | Release management | 5 |
 
@@ -304,14 +306,39 @@ projects don't take funding, so it is never a check.
 - **Dependency manifests**: the publishable list plus `requirements*.txt`, `Gemfile`, `Pipfile`,
   `environment.yml`, and any lockfile (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock*`,
   `poetry.lock`, `uv.lock`, `Cargo.lock`, `go.sum`, `Gemfile.lock`, `composer.lock`).
+- **Citation signals** (check 16), case-insensitive, anywhere in the README text unless noted:
+  - a DOI: `doi.org/10.`, `doi: 10.` or `doi 10.` followed by a registrant code and `/`, or a Zenodo
+    badge (`zenodo.org/badge/latestdoi/`, `zenodo.org/badge/DOI/`);
+  - an arXiv reference: `arxiv.org/abs/`, `arxiv.org/pdf/` or `arXiv:` and an identifier;
+  - a BibTeX or BibLaTeX entry: `@article{`, `@book{`, `@booklet{`, `@conference{`, `@dataset{`,
+    `@inbook{`, `@incollection{`, `@inproceedings{`, `@manual{`, `@mastersthesis{`, `@misc{`,
+    `@online{`, `@phdthesis{`, `@proceedings{`, `@report{`, `@software{`, `@techreport{`, `@thesis{`
+    or `@unpublished{`;
+  - a Markdown heading, outside code fences, that after any numbering, emphasis or emoji is only
+    `Citation` or `Citations`, or `Citing`, `Cite` or `How to cite` alone or followed by `us`, by `this`
+    or `our` and one of the works below, or by one project name that is capitalised or in backticks
+    (`Citing JAX`, ``Citing `napari` ``, not `Citing sources`). The keyword is lower case, capitalised
+    or upper case;
+  - a request to cite: `please cite`, `how to cite` or `consider citing` followed by `us`,
+    `the following`, `as follows`, a colon, or `it` ending the sentence or followed by `as`; `cite us`;
+    or `cite`/`citing` followed by `this` or `our` and one of the works `article`, `library`, `package`,
+    `paper`, `project`, `repository`, `software`, `tool` or `work`. Words may be separated by any
+    whitespace, including a line break.
+
+  These mark a project that publishes or asks for citations. A DOI, arXiv link or BibTeX entry counts
+  even when it points to someone else's paper (a list of papers, an RFC DOI, the algorithm a library
+  implements): the rule stays fixed text matching, the check only warns, and a maintainer can exclude
+  it. A bare "paper" or "citation" is not a signal: it is common in other senses ("paper theme",
+  a list of checks that names this one).
 
 **Content rules.**
 
 - Existence decides `pass` or `fail`.
 - Content can only lower `pass` to `warn`, and only where the file is readable (a local worktree file).
 - An inherited or remote file that exists passes, with "content not checked" in its evidence.
-- Only checks 2 and 3 need contents, so only they are `not_verified` without them.
-- Heuristic checks (2, 3) never fail, so a non-English or non-Markdown README is never failed.
+- Only checks 2 and 3 need contents, so only they are `not_verified` without them. Check 16 uses the
+  README only to decide whether it applies: when that content is not checked, it is `not_applicable`.
+- Heuristic checks (2, 3, 16) never fail, so a non-English or non-Markdown README is never failed.
 
 These are left out on purpose, because REST cannot verify them without admin rights or many requests:
 
@@ -439,7 +466,7 @@ The full results follow after collection completes. The "Gate" column assumes no
 | SSH or `runtime:` workspace, `owner/repo` set | as above | "Auditing `<default branch>` on GitHub." Files come from the repository tree | checks 2 and 3 `not_verified`; score and level otherwise |
 | Rate-limited | `x-ratelimit-remaining: 0`, 403 or 429, `retry-after` | Stored GitHub results with their age, "Resets at HH:MM", and fresh local checks | from the evidence available |
 | Offline, proxy or DNS failure | `fetch` rejects | "Can't reach api.github.com." GitHub checks show as `not_verified`, never as failed | no overall number without stored facts |
-| Archived repository | `archived: true` | Banner. Checks 9 and 21 are `not_applicable` | score and level |
+| Archived repository | `archived: true` | Banner. Checks 9 and 22 are `not_applicable` | score and level |
 | Empty repository (no commits) | the branch or tree request confirms it with 409 | "This repository has no commits yet." | no overall number (the no-commits gate in §5) |
 
 **Triggers.** The panel shows the stored audit for the workspace at once, but only when its `repo` equals the
@@ -698,7 +725,9 @@ information. OpenSSF Scorecard had not scanned this repository when the section 
 ([#18](https://github.com/eddiejaoude/orca-plugin-oss-health/issues/18)), so with the setting on it shows
 as not available.
 
-None recorded.
+- `discover.citation`: not applicable. This plugin is not research software, and its README has no citation
+  signal, so it has no `CITATION.cff`
+  ([#67](https://github.com/eddiejaoude/orca-plugin-oss-health/pull/67)).
 
 ## 11. Workflow
 

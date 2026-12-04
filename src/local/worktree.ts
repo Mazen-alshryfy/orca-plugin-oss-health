@@ -19,6 +19,7 @@ const contentQueries: readonly (readonly FileQuery[])[] = [
   [{ names: ['CHANGELOG*', 'HISTORY*', 'RELEASES*', 'NEWS*'] }],
   fundingQueries,
   [{ names: ['package.json'], locations: ['root'] }],
+  [{ names: ['CITATION.cff'], locations: ['root'] }],
 ]
 
 async function readText(root: string, path: string): Promise<string | null> {
